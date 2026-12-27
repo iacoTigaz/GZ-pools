@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sessão artística – disponibilidade de janeiro</title>
+<meta name="claude:search" content="Página de sondagem de disponibilidade para marcar uma sessão artística de banda. Cada pessoa escolhe o nome e marca manhã, tarde ou noite nos dias úteis de janeiro de 2027; depois copia a resposta para o WhatsApp. Na aba Resultados cruzam-se as respostas e mostram-se as melhores datas. Semelhante a um Doodle ou When2meet.">
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1d1b19;--mute:#6f6a63;--line:#e4dfd8;--acc:#c2410c;--accbg:#fff1e8;--ok:#15803d;--okbg:#dcf5e3;--mid:#a16207;--midbg:#fdf0c9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#161412;--card:#201d1a;--ink:#f1ede7;--mute:#a39c92;--line:#35302b;--acc:#fb923c;--accbg:#3a2415;--ok:#4ade80;--okbg:#14301f;--mid:#facc15;--midbg:#3a3010}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:16px 14px 64px}
+button,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header h1{font-size:1.35rem;margin:6px 0 2px}
+header p{margin:0;color:var(--mute);font-size:.92rem}
+.tabs{display:flex;gap:6px;margin:16px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:10px 8px;background:none;border:0;border-bottom:3px solid transparent;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+</style>
+<header>
+  <h1>🎸 Sessão artística</h1>
+  <p>Dias úteis de janeiro de 2027. Marca todos os períodos em que consegues.</p>
+</header>
+<div class="tabs" role="tablist">
+  <button role="tab" id="tab-mark" aria-selected="true">Marcar a minha disponibilidade</button>
+  <button role="tab" id="tab-res" aria-selected="false">Resultados</button>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:1rem;margin:0 0 8px}
+.hint{color:var(--mute);font-size:.88rem;margin:4px 0 0}
+select{width:100%;padding:11px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:1rem}
+.week{margin:16px 0 6px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.day{display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.day .lbl{font-weight:700;line-height:1.15}
+.day .lbl small{display:block;font-weight:400;color:var(--mute);font-size:.72rem}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.slot{padding:10px 2px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:.85rem}
+.slot[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.all{padding:10px 8px;border-radius:9px;border:1px dashed var(--line);background:none;color:var(--mute);font-size:.78rem;cursor:pointer}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:14px;border-top:1px solid var(--line)}
+.btn{width:100%;padding:13px;border-radius:11px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
+textarea{width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:.85rem;font-family:ui-monospace,Menlo,monospace}
+.msg{font-size:.88rem;margin:8px 0 0;color:var(--ok);min-height:1.2em}
+</style>
+<section id="view-mark">
+  <div class="card">
+    <h2>Quem és tu?</h2>
+    <select id="who" aria-label="O teu nome"></select>
+    <p class="hint">Os nomes marcados com ★ são essenciais; os restantes são opcionais.</p>
+  </div>
+  <div id="grid"></div>
+  <div class="bar">
+    <div id="count" class="hint" style="margin:0 0 8px;text-align:center"></div>
+    <button class="btn" id="copy">Copiar resposta para o WhatsApp</button>
+    <div class="msg" id="copymsg" role="status"></div>
+    <textarea id="out" readonly rows="6" hidden aria-label="Resposta a colar no grupo"></textarea>
+  </div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:99px;font-size:.82rem;border:1px solid var(--line)}
+.chip.y{background:var(--okbg);color:var(--ok);border-color:transparent;font-weight:600}
+.best{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.best:last-child{border:0}
+.best b{white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{font-size:.74rem;color:var(--mute);text-transform:uppercase;padding:4px 2px;text-align:center}
+.tbl td{padding:3px 2px;text-align:center}
+.tbl td.d{text-align:left;font-weight:700;white-space:nowrap;padding-right:6px}
+.cell{display:block;width:100%;padding:9px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:.82rem;color:var(--mute)}
+.cell.mid{background:var(--midbg);color:var(--mid);border-color:transparent;font-weight:600}
+.cell.full{background:var(--okbg);color:var(--ok);border-color:transparent;font-weight:700}
+.cell.sel{outline:2px solid var(--acc)}
+#detail{min-height:2.6em;font-size:.9rem;margin-top:10px;padding:10px;border-radius:10px;background:var(--accbg)}
+.legend{font-size:.78rem;color:var(--mute);margin:8px 0 0}
+</style>
+<section id="view-res" hidden>
+  <div class="card">
+    <h2>Respostas recebidas</h2>
+    <div class="chips" id="resp"></div>
+    <p class="hint" id="respnote"></p>
+  </div>
+  <div class="card">
+    <h2>Melhores janelas</h2>
+    <div id="best"></div>
+  </div>
+  <div class="card">
+    <h2>Todos os dias</h2>
+    <p class="hint" style="margin:0 0 8px">Cada célula mostra essenciais disponíveis (de 3) + opcionais. Toca numa célula para ver quem pode.</p>
+    <table class="tbl" id="tbl"></table>
+    <div id="detail">Toca numa célula.</div>
+    <p class="legend">Verde: os 3 essenciais podem. Amarelo: 2 em 3.</p>
+  </div>
+  <div class="card">
+    <h2>Importar respostas</h2>
+    <p class="hint" style="margin:0 0 8px">Cola aqui as mensagens que a malta enviou no WhatsApp (podes colar várias de uma vez).</p>
+    <textarea id="imp" placeholder="Cola as respostas aqui…" aria-label="Respostas coladas do WhatsApp"></textarea>
+    <button class="btn" id="doimp" style="margin-top:8px">Importar</button>
+    <div class="msg" id="impmsg" role="status"></div>
+    <button class="btn sec" id="clear" style="margin-top:10px">Apagar todas as respostas</button>
+  </div>
+</section>
+
+</main>
+<script>
+const PEOPLE=[{n:'Tiago S.',req:true},{n:'Neves',req:true},{n:'Nuno',req:true},{n:'Tiago R.',req:false},{n:'Ivo',req:false},{n:'Virax',req:false}];
+const SLOTS=[['M','Manhã'],['T','Tarde'],['N','Noite']];
+const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const DAYS=[];
+for(let d=1;d<=31;d++){const w=new Date(Date.UTC(2027,0,d)).getUTCDay();if(w>0&&w<6)DAYS.push({d,w,wk:Math.floor((d-1+4)/7)});}
+const KEY='disp-sessao-jan27';
+const $=id=>document.getElementById(id);
+const hot=window.claude&&window.claude.hot;
+let S={me:'',tab:'mark',answers:{}};
+
+function el(tag,props,...kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k]);}for(const c of kids)e.append(c);return e;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function persist(){save();}
+function fromLS(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}}
+function norm(str,allowed){return SLOTS.map(s=>s[0]).filter(c=>str.includes(c)).join('');}
+function dayInfo(d){return DAYS.find(x=>x.d===d);}
+function dayLabel(d){const i=dayInfo(d);return WD[i.w]+' '+d;}
+const slotName={M:'manhã',T:'tarde',N:'noite'};
+
+/* ---------- Marcar ---------- */
+function buildWho(){
+  const sel=$('who');sel.replaceChildren(el('option',{value:''},'— escolhe o teu nome —'));
+  PEOPLE.forEach(p=>sel.append(el('option',{value:p.n},p.n+(p.req?' ★':''))));
+  sel.value=S.me;
+  sel.addEventListener('change',()=>{S.me=sel.value;persist();buildGrid();$('out').hidden=true;$('copymsg').textContent='';});
+}
+function mineOf(){return S.answers[S.me]||{};}
+function setSlot(d,c,on){
+  if(!S.me)return;
+  const a=S.answers[S.me]=S.answers[S.me]||{};
+  const cur=a[d]||'';
+  let next=on?norm(cur+c):norm(cur.replace(c,''));
+  if(next)a[d]=next;else delete a[d];
+  persist();
+}
+function refreshRow(d){
+  const cur=mineOf()[d]||'';
+  document.querySelectorAll('[data-d="'+d+'"][data-c]').forEach(b=>b.setAttribute('aria-pressed',cur.includes(b.dataset.c)?'true':'false'));
+  const all=document.querySelector('[data-d="'+d+'"][data-all]');
+  if(all)all.textContent=cur.length===3?'Limpar':'Dia todo';
+  updateCount();
+}
+function updateCount(){
+  const a=mineOf();let n=0;for(const k in a)n+=a[k].length;
+  $('count').textContent=S.me?(n?n+' períodos marcados':'Ainda não marcaste nenhum período'):'Escolhe primeiro o teu nome';
+}
+function buildGrid(){
+  const g=$('grid');g.replaceChildren();
+  if(!S.me){updateCount();return;}
+  let lastWk=-1;
+  DAYS.forEach(({d,w,wk})=>{
+    if(wk!==lastWk){
+      lastWk=wk;const ds=DAYS.filter(x=>x.wk===wk);
+      g.append(el('div',{class:'week'},ds[0].d===ds[ds.length-1].d?ds[0].d+' jan':ds[0].d+'–'+ds[ds.length-1].d+' jan'));
+    }
+    const lbl=el('div',{class:'lbl'},WD[w]+' '+d);
+    if(d===1)lbl.append(el('small',null,'feriado'));
+    const slots=el('div',{class:'slots'});
+    SLOTS.forEach(([c,name])=>{
+      const b=el('button',{class:'slot','data-d':d,'data-c':c,'aria-pressed':'false','aria-label':WD[w]+' '+d+', '+name.toLowerCase()},name);
+      b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';setSlot(d,c,on);refreshRow(d);});
+      slots.append(b);
+    });
+    const all=el('button',{class:'all','data-d':d,'data-all':'1'},'Dia todo');
+    all.addEventListener('click',()=>{
+      const full=(mineOf()[d]||'').length===3;
+      SLOTS.forEach(([c])=>setSlot(d,c,!full));refreshRow(d);
+    });
+    g.append(el('div',{class:'day'},lbl,slots,all));
+    refreshRow(d);
+  });
+}
+function codeFor(name){
+  const a=S.answers[name]||{};
+  const parts=Object.keys(a).map(Number).sort((x,y)=>x-y).map(d=>d+':'+a[d]);
+  return name+'|'+parts.join(';');
+}
+function messageFor(name){
+  const a=S.answers[name]||{};
+  const ds=Object.keys(a).map(Number).sort((x,y)=>x-y);
+  const lines=['🎸 Sessão artística (jan 2027) – '+name];
+  if(!ds.length)lines.push('Não tenho disponibilidade em nenhum dia.');
+  ds.forEach(d=>lines.push(dayLabel(d)+': '+a[d].split('').map(c=>slotName[c]).join(', ')));
+  lines.push('');lines.push('Código: '+codeFor(name));
+  return lines.join('\n');
+}
+$('copy').addEventListener('click',async()=>{
+  if(!S.me){$('copymsg').textContent='Escolhe primeiro o teu nome.';$('copymsg').style.color='var(--acc)';return;}
+  const txt=messageFor(S.me);const out=$('out');out.value=txt;out.hidden=false;
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){}
+  if(!ok){out.focus();out.select();}
+  $('copymsg').style.color=ok?'var(--ok)':'var(--acc)';
+  $('copymsg').textContent=ok?'Copiado! Cola no grupo de WhatsApp.':'Seleciona o texto abaixo, copia e cola no WhatsApp.';
+});
+
+/* ---------- Resultados ---------- */
+function slotStats(d,c){
+  const req=[],opt=[];
+  PEOPLE.forEach(p=>{const a=S.answers[p.n];if(a&&a[d]&&a[d].includes(c))(p.req?req:opt).push(p.n);});
+  return{req,opt};
+}
+function buildResults(){
+  const answered=PEOPLE.filter(p=>S.answers[p.n]);
+  const chips=$('resp');chips.replaceChildren();
+  PEOPLE.forEach(p=>chips.append(el('span',{class:'chip'+(S.answers[p.n]?' y':'')},(S.answers[p.n]?'✓ ':'')+p.n+(p.req?' ★':''))));
+  const missing=PEOPLE.filter(p=>p.req&&!S.answers[p.n]).map(p=>p.n);
+  $('respnote').textContent=missing.length?'Faltam os essenciais: '+missing.join(', ')+'.':'Os 3 essenciais já responderam.';
+
+  const all=[];
+  DAYS.forEach(({d})=>SLOTS.forEach(([c,name])=>{const s=slotStats(d,c);all.push({d,c,name,r:s.req.length,o:s.opt.length});}));
+  const full=all.filter(x=>x.r===3).sort((a,b)=>b.o-a.o||a.d-b.d);
+  const mid=all.filter(x=>x.r===2).sort((a,b)=>b.o-a.o||a.d-b.d);
+  const bx=$('best');bx.replaceChildren();
+  const list=full.length?full.slice(0,8):mid.slice(0,6);
+  if(!answered.length)bx.append(el('p',{class:'hint'},'Ainda não há respostas. Importa-as em baixo.'));
+  else{
+    if(!full.length)bx.append(el('p',{class:'hint',style:'margin:0 0 6px'},'Ainda não há nenhum período com os 3 essenciais. Os mais próximos (2 em 3):'));
+    if(!list.length)bx.append(el('p',{class:'hint'},'Sem coincidências por enquanto.'));
+    list.forEach(x=>{
+      const s=slotStats(x.d,x.c);
+      const who=full.length?(s.opt.length?'+ '+s.opt.join(', '):'só essenciais'):'faltam: '+PEOPLE.filter(p=>p.req&&!s.req.includes(p.n)).map(p=>p.n).join(', ');
+      bx.append(el('div',{class:'best'},el('b',null,dayLabel(x.d)+' · '+x.name),el('span',{class:'hint',style:'margin:0;text-align:right'},who)));
+    });
+  }
+
+  const t=$('tbl');t.replaceChildren();
+  const head=el('tr',null,el('th'));SLOTS.forEach(([c,n])=>head.append(el('th',null,n)));t.append(head);
+  DAYS.forEach(({d})=>{
+    const tr=el('tr',null,el('td',{class:'d'},dayLabel(d)));
+    SLOTS.forEach(([c,name])=>{
+      const s=slotStats(d,c);
+      const cls='cell'+(s.req.length===3?' full':s.req.length===2?' mid':'');
+      const b=el('button',{class:cls,'aria-label':dayLabel(d)+', '+name},s.req.length+(s.opt.length?' + '+s.opt.length:''));
+      b.addEventListener('click',()=>{
+        t.querySelectorAll('.cell.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+        $('detail').textContent=dayLabel(d)+', '+name.toLowerCase()+' — Podem: '+(s.req.concat(s.opt).join(', ')||'ninguém')+'. Não podem / sem resposta: '+(PEOPLE.map(p=>p.n).filter(n=>!s.req.includes(n)&&!s.opt.includes(n)).join(', ')||'ninguém')+'.';
+      });
+      tr.append(el('td',null,b));
+    });
+    t.append(tr);
+  });
+}
+$('doimp').addEventListener('click',()=>{
+  const txt=$('imp').value;const re=/(?:Código:\s*)?([^\n|]+)\|((?:\d{1,2}:[MTN]+;?)*)/g;
+  let m,ok=[],bad=0;
+  while((m=re.exec(txt))){
+    const name=m[1].trim();
+    const p=PEOPLE.find(x=>x.n.toLowerCase()===name.toLowerCase());
+    if(!p){bad++;continue;}
+    const a={};
+    m[2].split(';').filter(Boolean).forEach(part=>{
+      const [ds,cs]=part.split(':');const d=parseInt(ds,10);
+      if(dayInfo(d)){const n=norm(cs||'');if(n)a[d]=n;}
+    });
+    S.answers[p.n]=a;ok.push(p.n);
+  }
+  persist();buildResults();
+  const msg=$('impmsg');
+  msg.style.color=ok.length?'var(--ok)':'var(--acc)';
+  msg.textContent=ok.length?'Importado: '+ok.join(', ')+(bad?' ('+bad+' ignorada(s) sem nome reconhecido)':'')+'.':'Não encontrei nenhuma resposta válida. Cola a mensagem completa, incluindo a linha "Código".';
+  if(ok.length)$('imp').value='';
+  buildGrid();
+});
+$('clear').addEventListener('click',()=>{
+  const b=$('clear');
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tens a certeza? Toca outra vez para apagar';setTimeout(()=>{b.dataset.arm='0';b.textContent='Apagar todas as respostas';},4000);return;}
+  S.answers={};persist();b.dataset.arm='0';b.textContent='Apagar todas as respostas';buildGrid();buildResults();
+});
+
+/* ---------- Separadores e arranque ---------- */
+function showTab(t){
+  S.tab=t;
+  $('view-mark').hidden=t!=='mark';$('view-res').hidden=t!=='res';
+  $('tab-mark').setAttribute('aria-selected',t==='mark');$('tab-res').setAttribute('aria-selected',t==='res');
+  if(t==='res')buildResults();
+  persist();
+}
+$('tab-mark').addEventListener('click',()=>showTab('mark'));
+$('tab-res').addEventListener('click',()=>showTab('res'));
+
+function start(d){
+  const prev=(d&&d.answers)?d:fromLS();
+  if(prev){S.me=prev.me||'';S.tab=prev.tab||'mark';S.answers=prev.answers||{};}
+  buildWho();buildGrid();showTab(S.tab);
+  if(hot&&hot.snapshot)hot.snapshot(()=>S);
+}
+if(hot&&hot.ready)hot.ready(start);else start({});
+</script>
+</body>
+</html>
