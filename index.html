@@ -62,6 +62,8 @@ textarea{width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px 
   <div id="grid"></div>
   <div class="bar">
     <div id="count" class="hint" style="margin:0 0 8px;text-align:center"></div>
+    <button class="btn" id="send" hidden>Enviar a minha disponibilidade</button>
+    <div class="msg" id="sendmsg" role="status"></div>
     <button class="btn" id="copy">Copiar resposta para o WhatsApp</button>
     <div class="msg" id="copymsg" role="status"></div>
     <textarea id="out" readonly rows="6" hidden aria-label="Resposta a colar no grupo"></textarea>
@@ -87,6 +89,10 @@ textarea{width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px 
 .legend{font-size:.78rem;color:var(--mute);margin:8px 0 0}
 </style>
 <section id="view-res" hidden>
+  <div class="card" id="refreshcard" hidden>
+    <button class="btn sec" id="refresh">Atualizar</button>
+    <div class="msg" id="refmsg" role="status" style="color:var(--mute)"></div>
+  </div>
   <div class="card">
     <h2>Respostas recebidas</h2>
     <div class="chips" id="resp"></div>
@@ -103,7 +109,7 @@ textarea{width:100%;min-height:120px;padding:10px;border-radius:10px;border:1px 
     <div id="detail">Toca numa célula.</div>
     <p class="legend">Verde: os 3 essenciais podem. Amarelo: 2 em 3.</p>
   </div>
-  <div class="card">
+  <div class="card" id="impcard">
     <h2>Importar respostas</h2>
     <p class="hint" style="margin:0 0 8px">Cola aqui as mensagens que a malta enviou no WhatsApp (podes colar várias de uma vez).</p>
     <textarea id="imp" placeholder="Cola as respostas aqui…" aria-label="Respostas coladas do WhatsApp"></textarea>
@@ -121,6 +127,9 @@ const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const DAYS=[];
 for(let d=1;d<=31;d++){const w=new Date(Date.UTC(2027,0,d)).getUTCDay();if(w>0&&w<6)DAYS.push({d,w,wk:Math.floor((d-1+4)/7)});}
 const KEY='disp-sessao-jan27';
+const API='';          // URL da aplicação web do Google Apps Script (termina em /exec)
+let SERVER={};         // respostas guardadas no servidor, por nome
+function src(){return API?SERVER:S.answers;}
 const $=id=>document.getElementById(id);
 const hot=window.claude&&window.claude.hot;
 let S={me:'',tab:'mark',answers:{}};
@@ -139,7 +148,7 @@ function buildWho(){
   const sel=$('who');sel.replaceChildren(el('option',{value:''},'— escolhe o teu nome —'));
   PEOPLE.forEach(p=>sel.append(el('option',{value:p.n},p.n+(p.req?' ★':''))));
   sel.value=S.me;
-  sel.addEventListener('change',()=>{S.me=sel.value;persist();buildGrid();$('out').hidden=true;$('copymsg').textContent='';});
+  sel.addEventListener('change',()=>{S.me=sel.value;adoptServer();persist();buildGrid();$('out').hidden=true;$('copymsg').textContent='';$('sendmsg').textContent='';});
 }
 function mineOf(){return S.answers[S.me]||{};}
 function setSlot(d,c,on){
@@ -214,14 +223,16 @@ $('copy').addEventListener('click',async()=>{
 /* ---------- Resultados ---------- */
 function slotStats(d,c){
   const req=[],opt=[];
-  PEOPLE.forEach(p=>{const a=S.answers[p.n];if(a&&a[d]&&a[d].includes(c))(p.req?req:opt).push(p.n);});
+  const A=src();
+  PEOPLE.forEach(p=>{const a=A[p.n];if(a&&a[d]&&a[d].includes(c))(p.req?req:opt).push(p.n);});
   return{req,opt};
 }
 function buildResults(){
-  const answered=PEOPLE.filter(p=>S.answers[p.n]);
+  const A=src();
+  const answered=PEOPLE.filter(p=>A[p.n]);
   const chips=$('resp');chips.replaceChildren();
-  PEOPLE.forEach(p=>chips.append(el('span',{class:'chip'+(S.answers[p.n]?' y':'')},(S.answers[p.n]?'✓ ':'')+p.n+(p.req?' ★':''))));
-  const missing=PEOPLE.filter(p=>p.req&&!S.answers[p.n]).map(p=>p.n);
+  PEOPLE.forEach(p=>chips.append(el('span',{class:'chip'+(A[p.n]?' y':'')},(A[p.n]?'✓ ':'')+p.n+(p.req?' ★':''))));
+  const missing=PEOPLE.filter(p=>p.req&&!A[p.n]).map(p=>p.n);
   $('respnote').textContent=missing.length?'Faltam os essenciais: '+missing.join(', ')+'.':'Os 3 essenciais já responderam.';
 
   const all=[];
@@ -285,12 +296,57 @@ $('clear').addEventListener('click',()=>{
   S.answers={};persist();b.dataset.arm='0';b.textContent='Apagar todas as respostas';buildGrid();buildResults();
 });
 
+/* ---------- Servidor (Google Apps Script) ---------- */
+async function api(params){
+  const u=new URL(API);for(const k in params)u.searchParams.set(k,params[k]);
+  const r=await fetch(u.toString(),{redirect:'follow'});
+  return r.json();
+}
+function dataOf(name){const a=S.answers[name]||{};return Object.keys(a).map(Number).sort((x,y)=>x-y).map(d=>d+':'+a[d]).join(';');}
+function parseData(str){
+  const a={};
+  String(str||'').split(';').filter(Boolean).forEach(part=>{const [ds,cs]=part.split(':');const d=parseInt(ds,10);if(dayInfo(d)){const n=norm(cs||'');if(n)a[d]=n;}});
+  return a;
+}
+async function loadServer(){
+  if(!API)return false;
+  try{
+    const j=await api({action:'list'});
+    if(!j||!j.ok)return false;
+    const o={};for(const n in (j.answers||{})){if(PEOPLE.some(p=>p.n===n))o[n]=parseData(j.answers[n]);}
+    SERVER=o;return true;
+  }catch(e){return false;}
+}
+function adoptServer(){
+  if(API&&S.me&&SERVER[S.me]&&!Object.keys(S.answers[S.me]||{}).length)S.answers[S.me]=JSON.parse(JSON.stringify(SERVER[S.me]));
+}
+async function refreshResults(){
+  const m=$('refmsg');m.textContent='A atualizar…';
+  const ok=await loadServer();buildResults();
+  m.textContent=ok?'Atualizado às '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'Sem ligação ao servidor. Tenta de novo.';
+}
+$('send').addEventListener('click',async()=>{
+  const m=$('sendmsg');
+  if(!S.me){m.style.color='var(--acc)';m.textContent='Escolhe primeiro o teu nome.';return;}
+  m.style.color='var(--mute)';m.textContent='A enviar…';
+  try{
+    const j=await api({action:'save',name:S.me,data:dataOf(S.me)});
+    if(!j||!j.ok)throw new Error('erro');
+    SERVER[S.me]=JSON.parse(JSON.stringify(S.answers[S.me]||{}));
+    m.style.color='var(--ok)';m.textContent='Enviado! Podes voltar a este link para alterar quando quiseres.';
+  }catch(e){
+    m.style.color='var(--acc)';m.textContent='Não consegui enviar. Tenta de novo ou usa "Copiar resposta para o WhatsApp".';
+  }
+});
+$('refresh').addEventListener('click',refreshResults);
+setInterval(()=>{if(API&&S.tab==='res'&&!document.hidden)refreshResults();},30000);
+
 /* ---------- Separadores e arranque ---------- */
 function showTab(t){
   S.tab=t;
   $('view-mark').hidden=t!=='mark';$('view-res').hidden=t!=='res';
   $('tab-mark').setAttribute('aria-selected',t==='mark');$('tab-res').setAttribute('aria-selected',t==='res');
-  if(t==='res')buildResults();
+  if(t==='res'){buildResults();if(API)refreshResults();}
   persist();
 }
 $('tab-mark').addEventListener('click',()=>showTab('mark'));
@@ -299,7 +355,12 @@ $('tab-res').addEventListener('click',()=>showTab('res'));
 function start(d){
   const prev=(d&&d.answers)?d:fromLS();
   if(prev){S.me=prev.me||'';S.tab=prev.tab||'mark';S.answers=prev.answers||{};}
+  if(API){
+    $('send').hidden=false;$('copy').className='btn sec';$('refreshcard').hidden=false;
+    $('impcard').hidden=true;$('copy').textContent='Copiar também para o WhatsApp';
+  }
   buildWho();buildGrid();showTab(S.tab);
+  if(API)loadServer().then(()=>{adoptServer();buildGrid();if(S.tab==='res')buildResults();});
   if(hot&&hot.snapshot)hot.snapshot(()=>S);
 }
 if(hot&&hot.ready)hot.ready(start);else start({});
